@@ -156,7 +156,7 @@ document.body.appendChild(sc);
 
 function loadDrivers() {
   fetch(SB_URL + "/rest/v1/drivers?is_online=eq.true", {
-    headers: { "apikey": SB_KEY, "Authorization": "Bearer " + SB_KEY }
+    headers: { "apikey": SB_KEY }
   })
   .then(function(r) { return r.json(); })
   .then(function(items) {
@@ -188,7 +188,6 @@ function send() {
     method: "POST",
     headers: {
       "apikey": SB_KEY,
-      "Authorization": "Bearer " + SB_KEY,
       "Content-Type": "application/json",
       "Prefer": "return=representation"
     },
@@ -208,7 +207,7 @@ function send() {
 function checkOrder(orderId) {
   var timer = setInterval(function() {
     fetch(SB_URL + "/rest/v1/orders?id=eq." + orderId, {
-      headers: { "apikey": SB_KEY, "Authorization": "Bearer " + SB_KEY }
+      headers: { "apikey": SB_KEY }
     })
     .then(function(r) { return r.json(); })
     .then(function(items) {
@@ -247,7 +246,6 @@ function saveDriver(name, phone, bike, dLat, dLng) {
     method: "POST",
     headers: {
       "apikey": SB_KEY,
-      "Authorization": "Bearer " + SB_KEY,
       "Content-Type": "application/json"
     },
     body: JSON.stringify({ name: name, phone: phone, bike_type: bike, lat: dLat, lng: dLng, is_online: true })
@@ -261,7 +259,7 @@ function saveDriver(name, phone, bike, dLat, dLng) {
 function loadOrders() {
   if(!isUnlocked) return;
   fetch(SB_URL + "/rest/v1/orders?status=eq.pending&order=id.desc", {
-    headers: { "apikey": SB_KEY, "Authorization": "Bearer " + SB_KEY }
+    headers: { "apikey": SB_KEY }
   })
   .then(function(r) { return r.json(); })
   .then(function(items) {
@@ -303,7 +301,6 @@ function acceptOrder(id) {
     method: "PATCH",
     headers: {
       "apikey": SB_KEY,
-      "Authorization": "Bearer " + SB_KEY,
       "Content-Type": "application/json"
     },
     body: JSON.stringify({ status: "accepted", driver_name: name })
