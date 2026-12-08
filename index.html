@@ -3,38 +3,315 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>فحص فاضي طلب؟</title>
+<title>فاضي طلب؟</title>
+<style>
+body { font-family: sans-serif; margin: 0; background: #f4f6f9; color: #333; }
+header { background: #ff5722; color: #fff; text-align: center; padding: 15px; font-size: 22px; font-weight: bold; }
+.tabs { display: flex; background: #e64a19; }
+.tab { flex: 1; padding: 12px; text-align: center; color: #fff; font-weight: bold; cursor: pointer; border-bottom: 4px solid transparent; }
+.tab.active { background: #d84315; border-bottom: 4px solid #fff; }
+.box { padding: 15px; max-width: 500px; margin: auto; }
+.card { background: #fff; padding: 15px; border-radius: 12px; margin-bottom: 15px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+#map { height: 230px; width: 100%; border-radius: 10px; border: 2px solid #ff5722; margin-top: 10px; background: #e9ecef; display: flex; align-items: center; justify-content: center; z-index: 1; }
+label { display: block; font-weight: bold; margin-bottom: 8px; }
+select, textarea, input { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 8px; font-size: 16px; box-sizing: border-box; margin-bottom: 12px; }
+.btn { background: #ff5722; color: #fff; border: none; padding: 14px; width: 100%; font-size: 18px; font-weight: bold; border-radius: 10px; cursor: pointer; }
+.gps { background: #2196F3; color: #fff; border: none; padding: 10px; width: 100%; border-radius: 8px; font-size: 15px; }
+.note { background: #fff3e0; color: #e65100; padding: 8px 10px; border-radius: 6px; font-size: 13px; font-weight: bold; margin-top: 8px; border-right: 4px solid #ff5722; }
+.status-box { background: #e8f5e9; color: #2e7d32; padding: 12px; border-radius: 8px; font-weight: bold; margin-top: 10px; display: none; text-align: center; }
+.driver-theme { background: #263238; color: #fff; min-height: 100vh; }
+.driver-card { background: #37474f; padding: 15px; border-radius: 12px; margin-bottom: 15px; }
+.btn-on { background: #4caf50; color: #fff; border: none; padding: 14px; width: 100%; font-size: 17px; font-weight: bold; border-radius: 8px; cursor: pointer; }
+.order-item { background: #fff; color: #333; padding: 12px; border-radius: 10px; margin-bottom: 10px; border-right: 5px solid #ff5722; line-height: 1.7; }
+.accept-btn { background: #ff5722; color: #fff; border: none; padding: 10px; width: 100%; border-radius: 6px; font-weight: bold; font-size: 16px; margin-top: 8px; }
+.map-link { display: inline-block; background: #2196F3; color: #fff; padding: 6px 12px; border-radius: 6px; text-decoration: none; font-weight: bold; margin-top: 5px; }
+</style>
 </head>
-<body style="font-family:sans-serif; padding:20px; background:#222; color:#fff;">
-<h3>🔍 فحص الاتصال بقاعدة البيانات:</h3>
-<div id="log" style="background:#000; padding:15px; border-radius:10px; font-size:14px; line-height:1.8; direction:ltr; text-align:left;">جاري الفحص...</div>
-
+<body>
+<header>🛵 فاضي طلب؟</header>
+<div class="tabs">
+  <div class="tab active" id="tabC" onclick="switchTab('customer')">👤 شاشة الزبون</div>
+  <div class="tab" id="tabD" onclick="switchTab('driver')">🔒 بوابة الكباتن</div>
+</div>
+<div id="customerView" class="box">
+  <div class="card">
+    <label>📍 حدد موقعك عالخريطة (السائقين الفاضيين باللون الأخضر):</label>
+    <button type="button" class="gps" onclick="getLoc()">تحديد موقعي تلقائياً (GPS)</button>
+    <div id="map"><span style="color:#666;">جاري تحميل خريطة محردة...</span></div>
+    <div class="note">💡 ملاحظة: إذا لم يكن الموقع دقيقاً، يرجى التعديل بتحريك الدبوس بإصبعك.</div>
+    <p id="status" style="font-size:13px; color:#666; margin-bottom:0;">الموقع: محردة</p>
+  </div>
+  <div class="card">
+    <label>🏍️ نوع الموتسيكل:</label>
+    <select id="bike">
+      <option value="عادي">موتسيكل عادي (أكل / أغراض خفيفة)</option>
+      <option value="صندوق">موتسيكل بصندوق كبير</option>
+      <option value="طرطيرة">تروسيكل / طرطيرة (أغراض ثقيلة)</option>
+    </select>
+    <label>🍔 شو طلبك ومن وين؟</label>
+    <textarea id="details" rows="3" placeholder="مثال: شاورما من مطعم توينو..."></textarea>
+    <label>📞 رقم موبايلك:</label>
+    <input type="tel" id="phone" placeholder="09xxxxxxxx">
+    <button type="button" id="sendBtn" class="btn" onclick="send()">اطلب الدلفري الآن 🚀</button>
+    <div id="orderStatus" class="status-box"></div>
+  </div>
+</div>
+<div id="driverView" class="driver-theme" style="display:none;">
+  <div class="box">
+    <div id="driverLock" class="driver-card" style="text-align:center;">
+      <h3>🔒 هذه البوابة مخصصة للكباتن المعتمدين فقط</h3>
+      <p style="font-size:14px; color:#cfd8dc;">للانضمام ككابتن دلفري والحصول على رمز الدخول، يرجى التواصل مع إدارة التطبيق.</p>
+      <input type="password" id="pinInput" placeholder="أدخل الرمز السري للكباتن..." style="text-align:center;">
+      <button class="btn-on" onclick="unlockDriver()">فتح بوابة الكباتن 🔓</button>
+    </div>
+    <div id="driverDashboard" style="display:none;">
+      <div class="driver-card">
+        <input type="text" id="dName" placeholder="اسمك الكامل (مثال: أبو علي)">
+        <input type="tel" id="dPhone" placeholder="رقم موبايلك">
+        <select id="dBike">
+          <option value="عادي">موتسيكل عادي</option>
+          <option value="صندوق">موتسيكل بصندوق</option>
+          <option value="طرطيرة">تروسيكل / طرطيرة</option>
+        </select>
+        <button class="btn-on" id="onlineBtn" onclick="goOnline()">🟢 تفعيل وضع (أنا فاضي) وبث موقعي</button>
+        <p id="dStatus" style="font-size:13px; color:#80cbc4; text-align:center;"></p>
+      </div>
+      <h3>📦 الطلبات المتاحة حالياً:</h3>
+      <div id="ordersList"><p style="color:#b0bec5;">بانتظار طلبات جديدة...</p></div>
+    </div>
+  </div>
+</div>
 <script>
+var DRIVER_PIN = "2026";
+var isUnlocked = false;
 var SB_URL = atob("aHR0cHM6Ly9uZ3Zmbm1ubndubHhybWdqaXRseS5zdXBhYmFzZS5jbw==");
 var SB_KEY = "sb_publishable_9VHgu8Iv4MHNJPScPXTN2A_PFxHkQok";
-var log = document.getElementById("log");
+var lat = 35.2494;
+var lng = 36.5750;
+var map, marker, driverMarkers = [];
 
-fetch(SB_URL + "/rest/v1/drivers?select=*", {
-  headers: { "apikey": SB_KEY }
-})
-.then(r => r.text())
-.then(txt => {
-  log.innerHTML += "<br><b style='color:#4caf50'>Drivers Response:</b><br>" + txt;
-})
-.catch(err => {
-  log.innerHTML += "<br><b style='color:#f44336'>Drivers Error:</b><br>" + err;
-});
+function switchTab(view) {
+  if(view === 'customer') {
+    document.getElementById('customerView').style.display = 'block';
+    document.getElementById('driverView').style.display = 'none';
+    document.getElementById('tabC').className = 'tab active';
+    document.getElementById('tabD').className = 'tab';
+    if(map) setTimeout(function() { map.invalidateSize(); }, 200);
+  } else {
+    document.getElementById('customerView').style.display = 'none';
+    document.getElementById('driverView').style.display = 'block';
+    document.getElementById('tabC').className = 'tab';
+    document.getElementById('tabD').className = 'tab active';
+    if(isUnlocked) loadOrders();
+  }
+}
 
-fetch(SB_URL + "/rest/v1/orders?select=*", {
-  headers: { "apikey": SB_KEY }
-})
-.then(r => r.text())
-.then(txt => {
-  log.innerHTML += "<br><br><b style='color:#2196F3'>Orders Response:</b><br>" + txt;
-})
-.catch(err => {
-  log.innerHTML += "<br><br><b style='color:#f44336'>Orders Error:</b><br>" + err;
-});
+function unlockDriver() {
+  var code = document.getElementById('pinInput').value;
+  if(code === DRIVER_PIN) {
+    isUnlocked = true;
+    document.getElementById('driverLock').style.display = 'none';
+    document.getElementById('driverDashboard').style.display = 'block';
+    loadOrders();
+  } else {
+    alert("❌ الرمز السري غير صحيح!");
+  }
+}
+
+var css = document.createElement("link");
+css.rel = "stylesheet";
+css.href = atob("aHR0cHM6Ly9jZG4uanNkZWxpdnIubmV0L25wbS9sZWFmbGV0QDEuOS40L2Rpc3QvbGVhZmxldC5taW4uY3Nz");
+document.head.appendChild(css);
+
+var sc = document.createElement("script");
+sc.src = atob("aHR0cHM6Ly9jZG4uanNkZWxpdnIubmV0L25wbS9sZWFmbGV0QDEuOS40L2Rpc3QvbGVhZmxldC5taW4uanM=");
+
+sc.onload = function() {
+  document.getElementById('map').innerHTML = "";
+  map = L.map('map').setView([lat, lng], 15);
+  L.tileLayer(atob("aHR0cHM6Ly97c30udGlsZS5vcGVuc3RyZWV0bWFwLm9yZy97en0ve3h9L3t5fS5wbmc="), { maxZoom: 19 }).addTo(map);
+  marker = L.marker([lat, lng], {draggable: true}).addTo(map);
+
+  marker.on('dragend', function() {
+    var pos = marker.getLatLng();
+    lat = pos.lat; lng = pos.lng;
+    document.getElementById('status').innerText = "تم التحديد: " + lat.toFixed(4) + " , " + lng.toFixed(4);
+  });
+
+  window.getLoc = function() {
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(function(p) {
+        lat = p.coords.latitude; lng = p.coords.longitude;
+        map.setView([lat, lng], 17);
+        marker.setLatLng([lat, lng]);
+        document.getElementById('status').innerText = "موقعك الحالي: " + lat.toFixed(4) + " , " + lng.toFixed(4);
+      }, function() { alert("شغّل الـ GPS أو حرك الدبوس بإصبعك."); }, { enableHighAccuracy: true });
+    }
+  };
+
+  loadDrivers();
+  setInterval(loadDrivers, 5000);
+};
+document.body.appendChild(sc);
+
+function loadDrivers() {
+  fetch(SB_URL + "/rest/v1/drivers?is_online=eq.true", {
+    headers: { "apikey": SB_KEY }
+  })
+  .then(function(r) { return r.json(); })
+  .then(function(items) {
+    if(!map) return;
+    driverMarkers.forEach(function(m) { map.removeLayer(m); });
+    driverMarkers = [];
+    if(Array.isArray(items)) {
+      items.forEach(function(d) {
+        if(d.lat && d.lng) {
+          var dm = L.circleMarker([d.lat, d.lng], { color: '#2e7d32', fillColor: '#4caf50', fillOpacity: 0.9, radius: 10 }).addTo(map);
+          dm.bindPopup("🛵 " + d.name + " (" + d.bike_type + ")");
+          driverMarkers.push(dm);
+        }
+      });
+    }
+  });
+}
+
+function send() {
+  var b = document.getElementById('bike').value;
+  var d = document.getElementById('details').value;
+  var ph = document.getElementById('phone').value;
+  if (!d || !ph) { alert("يرجى كتابة الطلب ورقم الموبايل!"); return; }
+
+  var btn = document.getElementById('sendBtn');
+  btn.disabled = true; btn.innerText = "جاري إرسال الطلب...";
+
+  fetch(SB_URL + "/rest/v1/orders", {
+    method: "POST",
+    headers: {
+      "apikey": SB_KEY,
+      "Content-Type": "application/json",
+      "Prefer": "return=representation"
+    },
+    body: JSON.stringify({ customer_phone: ph, bike_type: b, details: d, lat: lat, lng: lng, status: "pending" })
+  })
+  .then(function(r) { return r.json(); })
+  .then(function(res) {
+    btn.disabled = false; btn.innerText = "اطلب الدلفري الآن 🚀";
+    var st = document.getElementById('orderStatus');
+    st.style.display = "block";
+    st.innerText = "✅ تم إرسال طلبك بنجاح! بانتظار قبول أقرب سائق...";
+    if(res && res[0] && res[0].id) { checkOrder(res[0].id); }
+  })
+  .catch(function() { btn.disabled = false; alert("خطأ بالاتصال، حاول مرة أخرى."); });
+}
+
+function checkOrder(orderId) {
+  var timer = setInterval(function() {
+    fetch(SB_URL + "/rest/v1/orders?id=eq." + orderId, {
+      headers: { "apikey": SB_KEY }
+    })
+    .then(function(r) { return r.json(); })
+    .then(function(items) {
+      if(items && items[0] && items[0].status === "accepted") {
+        var st = document.getElementById('orderStatus');
+        st.innerText = "🎉 الكابتن (" + items[0].driver_name + ") قبل طلبك وهو بالطريق إليك!";
+        clearInterval(timer);
+      }
+    });
+  }, 4000);
+}
+
+function goOnline() {
+  var name = document.getElementById('dName').value;
+  var phone = document.getElementById('dPhone').value;
+  var bike = document.getElementById('dBike').value;
+  if(!name || !phone) { alert("اكتب اسمك ورقمك أولاً!"); return; }
+
+  document.getElementById('dStatus').innerText = "جاري تحديد موقعك...";
+  var dLat = 35.2494 + (Math.random() - 0.5) * 0.005;
+  var dLng = 36.5750 + (Math.random() - 0.5) * 0.005;
+
+  if(navigator.geolocation) {
+    navigator.geolocation.getCurrentPosition(function(p) {
+      saveDriver(name, phone, bike, p.coords.latitude, p.coords.longitude);
+    }, function() {
+      saveDriver(name, phone, bike, dLat, dLng);
+    });
+  } else {
+    saveDriver(name, phone, bike, dLat, dLng);
+  }
+}
+
+function saveDriver(name, phone, bike, dLat, dLng) {
+  fetch(SB_URL + "/rest/v1/drivers", {
+    method: "POST",
+    headers: {
+      "apikey": SB_KEY,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ name: name, phone: phone, bike_type: bike, lat: dLat, lng: dLng, is_online: true })
+  })
+  .then(function() {
+    document.getElementById('onlineBtn').innerText = "✅ أنت الآن متصل وظاهر للزبائن";
+    document.getElementById('dStatus').innerText = "موقعك محدث بنجاح في محردة";
+  });
+}
+
+function loadOrders() {
+  if(!isUnlocked) return;
+  fetch(SB_URL + "/rest/v1/orders?status=eq.pending&order=id.desc", {
+    headers: { "apikey": SB_KEY }
+  })
+  .then(function(r) { return r.json(); })
+  .then(function(items) {
+    var list = document.getElementById('ordersList');
+    list.innerHTML = "";
+    if(!Array.isArray(items) || items.length === 0) {
+      list.innerText = "لا توجد طلبات معلقة حالياً...";
+      return;
+    }
+    items.forEach(function(o) {
+      var card = document.createElement("div");
+      card.className = "order-item";
+
+      var info = document.createElement("div");
+      info.innerText = "🛵 المطلوب: " + o.bike_type + "\n🍔 التفاصيل: " + o.details + "\n📞 رقم الزبون: " + o.customer_phone;
+      card.appendChild(info);
+
+      var link = document.createElement("a");
+      link.className = "map-link";
+      link.href = atob("aHR0cHM6Ly93d3cuZ29vZ2xlLmNvbS9tYXBzP3E9") + o.lat + "," + o.lng;
+      link.target = "_blank";
+      link.innerText = "افتح موقع الزبون عالخريطة 🗺️";
+      card.appendChild(link);
+
+      var btn = document.createElement("button");
+      btn.className = "accept-btn";
+      btn.innerText = "قبول الطلب الآن ✅";
+      btn.onclick = function() { acceptOrder(o.id); };
+      card.appendChild(btn);
+
+      list.appendChild(card);
+    });
+  });
+}
+
+function acceptOrder(id) {
+  var name = document.getElementById('dName').value || "كابتن فاضي طلب";
+  fetch(SB_URL + "/rest/v1/orders?id=eq." + id, {
+    method: "PATCH",
+    headers: {
+      "apikey": SB_KEY,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ status: "accepted", driver_name: name })
+  })
+  .then(function() {
+    alert("🎉 تم قبول الطلب! اتصل بالزبون وانطلق.");
+    loadOrders();
+  });
+}
+
+setInterval(loadOrders, 4000);
 </script>
 </body>
 </html>
